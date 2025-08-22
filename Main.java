@@ -1,7 +1,9 @@
+import java.util.Objects;
+
 public class Main {
     public static void main(String[] args) {
         boolean isSignChange = false, isBaseWaiting = false, isNumberWaiting = false;
-        int baseFrom = 0, baseTo = 0, maxSystem = 36, baseForSignChanging = 10;
+        int baseFrom = 0, baseTo = 0, maxBase = 36, baseForSignChanging = 10;
         String curNumber = "", convertedNumber = "";
         for (String arg : args) {
             switch (arg) {
@@ -22,9 +24,17 @@ public class Main {
             }
             if (isBaseWaiting) {
                 if (baseFrom == 0) {
-                    baseFrom = Integer.parseInt(arg);
+                    try {
+                        baseFrom = Integer.parseInt(arg);
+                    } catch (Exception e) {
+                        System.out.println("There is no base!");
+                    }
                 } else {
-                    baseTo = Integer.parseInt(arg);
+                    try {
+                        baseTo = Integer.parseInt(arg);
+                    } catch (Exception e) {
+                        System.out.println("There is no base!");
+                    }
                 }
                 isBaseWaiting = false;
             }
@@ -35,20 +45,30 @@ public class Main {
         }
 
         if (isSignChange)
-            if (!curNumber.equals("") && baseTo == baseForSignChanging) {
-                int numberSignChanging;
+            if (!curNumber.equals("") && baseFrom == baseForSignChanging) {
+                int numberSignChanged;
 
                 System.out.printf("The number before the sign changing: %s\n", curNumber);
-                numberSignChanging = signBitsChanger(curNumber);
-                System.out.printf("The number after the sign changing: %s\n", numberSignChanging);
+                numberSignChanged = signBitsChanger(curNumber);
+                System.out.printf("The number after the sign changing: %s\n", numberSignChanged);
             } else {
                 System.out.println("Cannot change the sign!");
             }
-        if ((baseFrom > 1 && baseFrom <= maxSystem) && (baseTo > 1 && baseTo <= maxSystem) && !curNumber.equals("") && isSatisfies(baseFrom, curNumber)) {
+        if ((baseFrom > 1 && baseFrom <= maxBase) && (baseTo > 1 && baseTo <= maxBase) && !curNumber.equals("") && isSatisfies(baseFrom, curNumber)) {
             {
                 convertedNumber = numberConverterFrom10(baseFrom, baseTo, curNumber);
-                System.out.println("The converted number is: " + convertedNumber);
+                if (Objects.equals(convertedNumber, "error")) {
+                    System.out.println("Overflow!");
+                } else {
+                    System.out.println("The converted number is: " + convertedNumber);
+                }
             }
+        } else if ((baseFrom <= 1 || baseFrom > maxBase) || (baseTo <= 1 || baseTo > maxBase)) {
+            System.out.println("Wrong base!");
+        } else if (curNumber.equals("")) {
+            System.out.println("There is no number!");
+        } else if (!isSatisfies(baseFrom, curNumber)) {
+            System.out.println("Wrong number!");
         } else {
             System.out.println("Wrong input!");
         }
@@ -66,10 +86,13 @@ public class Main {
 
         for (int i = 0; i < number.length(); i++) {
             char curLetter = number.charAt(i);
-
             int curDigit = digitDeterminant(curLetter);
+            double summand = curDigit * Math.pow(baseFrom, pow);
 
-            convertedNumber += curDigit * Math.pow(baseFrom, pow);
+            if (convertedNumber > Integer.MAX_VALUE - summand) {
+                return -1;
+            }
+            convertedNumber += summand;
             pow--;
         }
         return convertedNumber;
@@ -107,6 +130,7 @@ public class Main {
     public static double numberConverterTo10(int baseFrom, String number) {
         double convertedNumber;
         boolean isNegative;
+        int wholePartConverted;
         String wholePart, decimalPart;
 
         String[] numberSplit = number.split("\\.");
@@ -117,8 +141,12 @@ public class Main {
         isNegative = negativeChecker(wholePart);
         wholePart = (isNegative) ? wholePart.substring(1) : wholePart;
 
-        convertedNumber = numberConverterTo10Whole(baseFrom, wholePart) + numberConverterTo10Decimal(baseFrom, decimalPart);
-        return convertedNumber;
+        wholePartConverted = numberConverterTo10Whole(baseFrom, wholePart);
+        if (wholePartConverted != -1) {
+            convertedNumber = wholePartConverted + numberConverterTo10Decimal(baseFrom, decimalPart);
+            return convertedNumber;
+        }
+        return -1;
     }
 
     public static boolean negativeChecker(String WholePart) {
@@ -128,6 +156,7 @@ public class Main {
     public static String numberConverterFrom10(int baseFrom, int baseTo, String number) {
         boolean isNegative = negativeChecker(number);
         String WholePart, decimalPart;
+        double numberConvertedTo10;
 
         String[] numberSplit = number.split("\\.");
 
@@ -136,19 +165,21 @@ public class Main {
 
         WholePart = (isNegative) ? WholePart.substring(1) : WholePart;
 
-        double decimalValue = numberConverterTo10(baseFrom, WholePart + (decimalPart.isEmpty() ? "" : "." + decimalPart));
+        numberConvertedTo10 = numberConverterTo10(baseFrom, WholePart + (decimalPart.isEmpty() ? "" : "." + decimalPart));
+        if (numberConvertedTo10 != -1) {
+            int wholePartInt = (int) numberConvertedTo10;
+            double fractionalPart = numberConvertedTo10 - wholePartInt;
 
-        int wholePartInt = (int) decimalValue;
-        double fractionalPart = decimalValue - wholePartInt;
+            String convertedWhole = numberConverterFrom10Whole(baseTo, Integer.toString(Math.abs(wholePartInt)));
+            String convertedDecimal = numberConverterFrom10Decimal(baseTo, fractionalPart);
 
-        String convertedWhole = numberConverterFrom10Whole(baseTo, Integer.toString(Math.abs(wholePartInt)));
-        String convertedDecimal = numberConverterFrom10Decimal(baseTo, fractionalPart);
-
-        String result = (isNegative ? "-" : "") + convertedWhole;
-        if (!convertedDecimal.isEmpty()) {
-            result += "." + convertedDecimal;
+            String result = (isNegative ? "-" : "") + convertedWhole;
+            if (!convertedDecimal.isEmpty()) {
+                result += "." + convertedDecimal;
+            }
+            return result;
         }
-        return result;
+        return "error";
     }
 
 
@@ -214,13 +245,16 @@ public class Main {
 Tests                                                        | Result
 -------------------------------------------------------------------------
 -b 10 -b 7 -i 0 (0 в качестве числа)                         | The converted number is: 0
--b 10 -b 7 (нет числа)                                       | Wrong input!
--b 10 -i 7 (нет второй системы счисления)                    | Wrong input!
--b 10 -i B -b 2 (число не соответствует системе счисления)   | Wrong input!
+-b 10 -b 7 (нет числа)                                       | There is no number!
+-b 10 -i 7 (нет второй системы счисления)                    | Wrong base!
+-b 10 -i B -b 2 (число не соответствует системе счисления)   | Wrong number!
 -b 10 -i 7 -b 7 -s (нельзя поменять знак)                    | Cannot change the sign!\n The converted number is: 10
 -b 7 -i 7 -b 10 -s (можно поменять знак)                     | The number before the sign changing: 7\n The number after the sign changing: -7\n The converted number is: 7
 -b 10 -i -7 -b 7 (конвертация отриц числа)                   | The converted number is: -10
 -b 10 -b 7 -i 7.7 (десятичное число)                         | The converted number is: 10.462046
+-b 16 -b 0- -i -9 (некорректное основание)                   | There is no base!\n Wrong input!
+-b 16 -b 10 -i FF -s (нельзя поменять знак)                  | Cannot change the sign!\n The converted number is: -10
+-b 16 -i 7FFFFFFF -b 10 (максимальное возможное число)       | The converted number is: 2147483647
+-b 16 -i FFFFFFFF -b 10 (переполнение)                       | Overflow!
 
 */
-
