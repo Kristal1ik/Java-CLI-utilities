@@ -12,14 +12,15 @@ public class Main {
                 }
                 case "-b" -> {
                     isBaseWaiting = true;
+                    isNumberWaiting = false;
                     continue;
                 }
                 case "-i" -> {
                     isNumberWaiting = true;
+                    isBaseWaiting = false;
                     continue;
                 }
                 default -> {
-                    ;
                 }
             }
             if (isBaseWaiting) {
@@ -44,34 +45,40 @@ public class Main {
             }
         }
 
-        if (isSignChange)
-            if (!curNumber.equals("") && baseFrom == baseForSignChanging) {
-                int numberSignChanged;
-
-                System.out.printf("The number before the sign changing: %s\n", curNumber);
-                numberSignChanged = signBitsChanger(curNumber);
-                System.out.printf("The number after the sign changing: %s\n", numberSignChanged);
-            } else {
-                System.out.println("Cannot change the sign!");
-            }
         if ((baseFrom > 1 && baseFrom <= maxBase) && (baseTo > 1 && baseTo <= maxBase) && !curNumber.equals("") && isSatisfies(baseFrom, curNumber)) {
             {
                 convertedNumber = numberConverterFrom10(baseFrom, baseTo, curNumber);
                 if (Objects.equals(convertedNumber, "error")) {
                     System.out.println("Overflow!");
+                    return;
                 } else {
                     System.out.println("The converted number is: " + convertedNumber);
                 }
             }
         } else if ((baseFrom <= 1 || baseFrom > maxBase) || (baseTo <= 1 || baseTo > maxBase)) {
             System.out.println("Wrong base!");
+            return;
         } else if (curNumber.equals("")) {
             System.out.println("There is no number!");
+            return;
         } else if (!isSatisfies(baseFrom, curNumber)) {
             System.out.println("Wrong number!");
+            return;
         } else {
             System.out.println("Wrong input!");
+            return;
         }
+
+        if (isSignChange)
+            if (!convertedNumber.equals("") && baseFrom == baseForSignChanging) {
+                int numberSignChanged;
+                System.out.println(baseFrom);
+                System.out.printf("The number before the sign changing: %s\n", convertedNumber);
+                numberSignChanged = signBitsChanger(convertedNumber);
+                System.out.printf("The number after the sign changing: %s\n", numberSignChanged);
+            } else {
+                System.out.println("Cannot change the sign!");
+            }
     }
 
     public static int signBitsChanger(String number) {
@@ -252,9 +259,11 @@ Tests                                                        | Result
 -b 7 -i 7 -b 10 -s (можно поменять знак)                     | The number before the sign changing: 7\n The number after the sign changing: -7\n The converted number is: 7
 -b 10 -i -7 -b 7 (конвертация отриц числа)                   | The converted number is: -10
 -b 10 -b 7 -i 7.7 (десятичное число)                         | The converted number is: 10.462046
--b 16 -b 0- -i -9 (некорректное основание)                   | There is no base!\n Wrong input!
+-b 16 -b 0- -i -9 (некорректное основание)                   | There is no base!
 -b 16 -b 10 -i FF -s (нельзя поменять знак)                  | Cannot change the sign!\n The converted number is: -10
 -b 16 -i 7FFFFFFF -b 10 (максимальное возможное число)       | The converted number is: 2147483647
 -b 16 -i FFFFFFFF -b 10 (переполнение)                       | Overflow!
-
+-b 5 -i -b 14 (пропущен один параметр)                       | There is no number!
+-i FFFFFFFFF -s -b 10 -b 5 (сначала -s, потом основания)     | Wrong number!
 */
+
